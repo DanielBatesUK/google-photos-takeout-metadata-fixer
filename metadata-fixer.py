@@ -108,6 +108,12 @@ def find_sidecar_json(media_path):
         rreplace(supplemental_json_path, '-', '', 1),
         rreplace(no_extension_json_path, '-', '', 1)
     ]
+    # Takeout can pair IMG(1).JPG with IMG.JPG(1).json.
+    stem, extension = os.path.splitext(media_file_name)
+    suffix = re.search(r'\([0-9]+\)\Z', stem)
+    if suffix and extension:
+        numbered = stem[:suffix.start()] + extension + suffix.group() + '.json'
+        candidates.insert(2, os.path.join(dir_name, numbered))
     # Check for the usual suspects
     for candidate in candidates:
         if os.path.exists(candidate):
