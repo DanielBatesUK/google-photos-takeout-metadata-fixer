@@ -207,4 +207,4 @@ MIT
 
 ## Contributors
 
-<a href="https://github.com/goddaehee"><img src="https://github.com/goddaehee.png?size=40" width="20" height="20" alt="goddaehee avatar" /></a> [goddaehee](https://github.com/goddaehee) Improved sidecar JSON matching for numbered duplicate files and isolated filename substitutions from album directory paths.
+<a href="https://github.com/goddaehee"><img src="https://github.com/goddaehee.png?size=40" width="20" height="20" alt="goddaehee avatar" /></a> [goddaehee](https://github.com/goddaehee)
