@@ -109,13 +109,46 @@ def find_sidecar_json(media_path):
     # Takeout can pair IMG(1).JPG with IMG.JPG(1).json.
     suffix = re.search(r'\([0-9]+\)\Z', stem)
     if suffix and extension:
-        numbered = stem[:suffix.start()] + extension + suffix.group() + '.json'
+        number = suffix.group()
+        original_stem = stem[:suffix.start()]
+        original = original_stem + extension
+        numbered = original + number + '.json'
         candidates.insert(2, numbered)
     # Check for the usual suspects
     for name in candidates:
         candidate = os.path.join(dir_name, name)
         if os.path.exists(candidate):
             return candidate
+
+    if suffix and extension:
+        # A prefix alone can select a different copy's timestamp and GPS data.
+        # Allow a shortened supplemental suffix and copy numbers on either side of it.
+        def matches_name(key, expected_stem, moved_number=''):
+            if not key.startswith(expected_stem):
+                return False
+            tail = key[len(expected_stem):].lower()
+            ext = extension.lower()
+            if not moved_number and len(key) == 46 and tail and ext.startswith(tail):
+                return True
+            ending = ext + moved_number
+            return tail.startswith(ending) and supplemental_meta_text.startswith(tail[len(ending):])
+
+        fallback = None
+        for f in os.listdir(dir_name):
+            if not f.endswith('.json'):
+                continue
+            key = f[:-5]
+            if matches_name(key, stem) or matches_name(key, original_stem, number):
+                return os.path.join(dir_name, f)
+            if key.endswith(number):
+                base = key[:-len(number)]
+                if base == original[:46] or matches_name(base, original_stem):
+                    return os.path.join(dir_name, f)
+            # Only use an unnumbered sidecar if no matching copy was found.
+            if fallback is None and (key == original_stem or matches_name(key, original_stem)):
+                fallback = os.path.join(dir_name, f)
+        return fallback
+
     # Last resort - Brute force time
     match = re.search(r"^(.*?)(\(\d+\))?(_exported.*)?$", file_name_first_part(media_file_name), re.IGNORECASE)
     test_file_name = match.group(1)
