@@ -84,11 +84,9 @@ def scan_directory(base_path):
 # Find media file's sidecar JSON
 def find_sidecar_json(media_path):
     dir_name = os.path.dirname(media_path)
-    media_path = rreplace(media_path, '-edited', '', 1)
-    media_file_name = os.path.basename(media_path)
-    media_file_directory = dir_name + OS_SEPARATOR
-    media_file_name_without_extension = os.path.splitext(media_file_name)[0]
-    media_file_path_without_extension = media_file_directory + media_file_name_without_extension
+    # Apply Takeout naming rules to the filename only, never the album path.
+    media_file_name = rreplace(os.path.basename(media_path), '-edited', '', 1)
+    stem, extension = os.path.splitext(media_file_name)
     # Supplemental metadata handling
     supplemental_meta_text = '.supplemental-metadata'
     supplemental_file_name_length = len(media_file_name + '.json')
@@ -96,9 +94,9 @@ def find_sidecar_json(media_path):
     if supplemental_name_allowance <= 1:
         supplemental_name_allowance = 1
     # Possible paths
-    dot_json_path = media_path + '.json'
-    supplemental_json_path = media_path + supplemental_meta_text[:supplemental_name_allowance] + '.json'
-    no_extension_json_path = media_file_path_without_extension + '.json'
+    dot_json_path = media_file_name + '.json'
+    supplemental_json_path = media_file_name + supplemental_meta_text[:supplemental_name_allowance] + '.json'
+    no_extension_json_path = stem + '.json'
     # Check common patterns
     candidates = [
         dot_json_path,
@@ -109,13 +107,13 @@ def find_sidecar_json(media_path):
         rreplace(no_extension_json_path, '-', '', 1)
     ]
     # Takeout can pair IMG(1).JPG with IMG.JPG(1).json.
-    stem, extension = os.path.splitext(media_file_name)
     suffix = re.search(r'\([0-9]+\)\Z', stem)
     if suffix and extension:
         numbered = stem[:suffix.start()] + extension + suffix.group() + '.json'
-        candidates.insert(2, os.path.join(dir_name, numbered))
+        candidates.insert(2, numbered)
     # Check for the usual suspects
-    for candidate in candidates:
+    for name in candidates:
+        candidate = os.path.join(dir_name, name)
         if os.path.exists(candidate):
             return candidate
     # Last resort - Brute force time
